@@ -1,0 +1,861 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#000">
+<title>HIGH SPEED TRAIN 600</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#000;color:white;font-family:Arial,sans-serif;overflow-x:hidden}
+.app{width:calc(100% - 12px);max-width:750px;margin:2vh auto;background:#292b34;border-radius:15px;overflow:hidden;border:1px solid #444956}
+header{height:46px;background:#a70d20;display:flex;align-items:center;justify-content:center;font-size:clamp(13px,3.5vw,19px);letter-spacing:2px;font-weight:bold}
+.scene{width:100%;aspect-ratio:2.2/1;overflow:hidden;background:#07101e}
+canvas{width:100%;height:100%;display:block}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);background:#30323b;padding:13px 3px;text-align:center;border-bottom:1px solid #454750}
+.stat-label{font-size:clamp(11px,3vw,16px);color:#b9bbc4}
+.stat-value{font-size:clamp(15px,4vw,21px);font-weight:bold;margin-top:6px;overflow-wrap:anywhere}
+.controls{padding:14px 16px 18px}
+.section{margin-bottom:19px}
+.section-title{font-size:clamp(13px,3.5vw,17px);color:#ddd;margin-bottom:12px}
+.speed-row{display:flex;align-items:center;gap:12px}
+.speed-number{min-width:85px;text-align:right;font-size:clamp(14px,4vw,19px);font-weight:bold}
+input[type=range]{width:100%;height:9px;accent-color:#9bd5ff}
+.range-value{text-align:right;font-size:13px;color:#d4d7de}
+.buttons{display:flex;gap:9px;margin-top:12px}
+button{background:#414550;color:white;border:1px solid #555c6a;padding:13px 9px;border-radius:10px;font-weight:bold;font-size:14px}
+button:active{background:#626c7d}
+button:disabled{opacity:.4}
+.buttons button{flex:1}
+.status{color:#a9d8fa;font-size:13px;min-height:18px;margin-top:12px}
+.footer{text-align:center;color:#777;font-size:11px;padding:12px}
+#shop,#gameover,#codeBox{display:none;position:fixed;inset:0;z-index:10;background:#000e;overflow-y:auto;padding:15px}
+.shopbox{max-width:550px;margin:20px auto;background:#292d38;border:1px solid #4b5360;border-radius:13px;padding:16px}
+.shopbox h2{text-align:center}
+.item{background:#353b48;border:1px solid #515c6d;border-radius:10px;padding:12px;margin:9px 0}
+.item .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.item button{background:#17648d;white-space:nowrap}
+.item small{color:#bdc6d0}
+.shopnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0}
+.shopnav button{flex:1}
+.shopnav b{font-size:13px;white-space:nowrap}
+.shopSection{margin-top:24px;padding-top:10px;border-top:1px solid #515c6d}
+#gameover{align-items:center;justify-content:center}
+.overbox{background:#292e39;border:2px solid #d52b42;border-radius:15px;padding:25px;width:min(100%,380px);text-align:center}
+.overbox h1{color:#ff5264}
+.overbox button{background:#a7192b;width:100%;margin-top:12px}
+#codeBox{z-index:20;align-items:center;justify-content:center}
+.codepanel{background:#202b3b;border:2px solid #27a9e8;border-radius:15px;padding:22px;width:min(100%,380px);margin:auto;text-align:center}
+.codepanel input{width:100%;padding:14px;border-radius:9px;border:1px solid #7d8da0;background:#101a28;color:white;font-size:17px;margin:12px 0}
+.codepanel button{width:100%;margin-top:8px;background:#0879b8}
+#codeMessage{min-height:22px;color:#ffe36a;font-size:13px;margin-top:10px}
+</style>
+</head>
+<body>
+
+<div class="app">
+<header>🚄 HIGH SPEED TRAIN 600</header>
+<div class="scene"><canvas id="game"></canvas></div>
+<div class="stats">
+ <div><div class="stat-label">🪙 Coins</div><div class="stat-value" id="coins">0</div></div>
+ <div><div class="stat-label">📏 Distanz</div><div class="stat-value"><span id="meters">0</span> m</div></div>
+ <div><div class="stat-label">🚄 Zug</div><div class="stat-value" id="trainName">SAPSAN</div></div>
+</div>
+
+<div class="controls">
+ <div class="section">
+  <div class="section-title">Zuggeschwindigkeit</div>
+  <div class="speed-row">
+   <input id="speed" type="range" min="0" max="600" value="0">
+   <div class="speed-number"><span id="speedText">0</span> km/h</div>
+  </div>
+ </div>
+ <div class="section">
+  <div class="section-title">Höhe des Stromabnehmers</div>
+  <div class="speed-row">
+   <input id="height" type="range" min="0" max="100" value="50">
+   <div class="speed-number"><span id="heightText">50</span>%</div>
+  </div>
+ </div>
+ <div class="section">
+  <div class="section-title">🧲 Grip der Person</div>
+  <div class="range-value" id="gripInfo">Rutschen ab 350 km/h · Level 1</div>
+ </div>
+ <div class="status" id="status">Bereit zum Start</div>
+ <div class="buttons">
+  <button id="pause">⏸ Pause</button>
+  <button id="reset">↻ Neu starten</button>
+ </div>
+ <div class="buttons">
+  <button id="shopButton">🛒 Zug-Shop & Upgrades</button>
+ </div>
+</div>
+<div class="footer">HIGH SPEED TRAIN 600 · MADE FROM JOHN</div>
+</div>
+
+<div id="shop">
+ <div class="shopbox">
+  <h2>🚄 ZUG-SHOP</h2>
+  <p style="text-align:center">Deine Coins: 🪙 <b id="shopCoins">0</b></p>
+
+  <h3>🚄 Neue Züge kaufen</h3>
+  <div id="trainItems"></div>
+
+  <div class="shopSection">
+   <h2>⚡ ZUG-UPGRADES</h2>
+   <p class="range-value">1.000 Stufen · Jede Stufe gibt +200 km/h Höchstgeschwindigkeit.</p>
+   <p>Aktuelle Zug-Upgrades: <b id="trainLevelInfo">0</b> / 1.000</p>
+   <p>Aktuelle Höchstgeschwindigkeit: <b id="maxSpeedInfo">600 km/h</b></p>
+   <div class="shopnav">
+    <button id="trainPrev">◀ Zurück</button>
+    <b id="trainPageInfo">Seite 1 / 20</b>
+    <button id="trainNext">Weiter ▶</button>
+   </div>
+   <div id="trainUpgradeItems"></div>
+   <div class="shopnav">
+    <button id="trainPrev2">◀ Zurück</button>
+    <button id="trainNext2">Weiter ▶</button>
+   </div>
+  </div>
+
+  <div class="shopSection">
+   <h2>🧲 GRIP-UPGRADES</h2>
+   <p class="range-value">1.000 Stufen · Jede Stufe erhöht die Rutschgrenze um 200 km/h.</p>
+   <p>Aktuelles Grip-Level: <b id="gripLevelInfo">1</b> / 1.001</p>
+   <p>Aktuelle Rutschgrenze: <b id="slipLimitInfo">350 km/h</b></p>
+   <div class="shopnav">
+    <button id="gripPrev">◀ Zurück</button>
+    <b id="gripPageInfo">Seite 1 / 20</b>
+    <button id="gripNext">Weiter ▶</button>
+   </div>
+   <div id="gripUpgradeItems"></div>
+   <div class="shopnav">
+    <button id="gripPrev2">◀ Zurück</button>
+    <button id="gripNext2">Weiter ▶</button>
+   </div>
+  </div>
+
+  <div class="shopSection">
+   <h2>💻 GEHEIMCODE</h2>
+   <button id="openCode" style="width:100%;background:#0879b8;margin-top:10px">💻 CODE EINGEBEN</button>
+  </div>
+
+  <button style="width:100%;margin-top:18px" id="closeShop">⬅ Zurück zum Spiel</button>
+ </div>
+</div>
+
+<div id="codeBox">
+ <div class="codepanel">
+  <h2>💻 CODE EINGEBEN</h2>
+  <p>Gib deinen Geheimcode ein:</p>
+  <input id="codeInput" type="text" placeholder="Code eingeben" autocomplete="off">
+  <button id="submitCode">BESTÄTIGEN</button>
+  <button id="closeCode" style="background:#414550">Zurück</button>
+  <div id="codeMessage"></div>
+ </div>
+</div>
+
+<div id="gameover">
+ <div class="overbox">
+  <h1>GAME OVER!</h1>
+  <p>Die Person hat den Zug vollständig verlassen!</p>
+  <p>📏 Strecke: <b id="finalMeters">0</b> m</p>
+  <p>🪙 Verdiente Coins: <b id="finalCoins">0</b></p>
+  <button id="restart">↻ NOCH EINMAL SPIELEN</button>
+ </div>
+</div>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const speedSlider=document.getElementById("speed");
+const heightSlider=document.getElementById("height");
+
+const trains=[
+ {name:"SAPSAN",max:600,price:0},
+ {name:"SAPSAN PRO",max:800,price:2000},
+ {name:"TURBO TRAIN",max:1000,price:5000},
+ {name:"HYPER TRAIN",max:1200,price:10000},
+ {name:"MEGA EXPRESS",max:1400,price:20000},
+ {name:"ULTRA EXPRESS",max:1600,price:40000},
+ {name:"SUPER SONIC",max:1800,price:80000},
+ {name:"HYPER SONIC",max:2000,price:150000}
+];
+
+const gripPrices=[0,1000,3000,7000,15000,30000];
+
+let save={
+ coins:0,
+ train:0,
+ owned:[0],
+ grip:1,
+ trainUpgrade:0,
+ johnCodeUsed:false
+};
+
+try{
+ const stored=JSON.parse(localStorage.getItem("highSpeedTrainSave"));
+ if(stored)save={...save,...stored};
+}catch(e){}
+
+if(!Array.isArray(save.owned))save.owned=[0];
+if(!Number.isFinite(save.trainUpgrade))save.trainUpgrade=0;
+if(!Number.isFinite(save.grip))save.grip=1;
+if(typeof save.johnCodeUsed!=="boolean")save.johnCodeUsed=false;
+
+save.trainUpgrade=Math.max(0,Math.min(1000,save.trainUpgrade));
+save.grip=Math.max(1,Math.min(1001,save.grip));
+
+let speed=0,distance=0,personSlide=0,wheelAngle=0,height=50;
+let paused=false,gameEnded=false,lastTime=0,sparks=[];
+let totalEarned=0,savedMeter=0;
+let trainPage=0,gripPage=0;
+let personLying=false;
+
+const fmt=n=>Math.floor(n).toLocaleString("de-DE");
+const TRAIN_UPGRADES=1000;
+const GRIP_UPGRADES=1000;
+const PER_PAGE=50;
+
+function saveGame(){
+ localStorage.setItem("highSpeedTrainSave",JSON.stringify(save));
+}
+function maxSpeed(){
+ return trains[save.train].max+save.trainUpgrade*200;
+}
+function slipLimit(){
+ return 350+(save.grip-1)*200;
+}
+function trainUpgradePrice(level){
+ return Math.floor(500+level*level*8+level*120);
+}
+function gripUpgradePrice(level){
+ return Math.floor(300+level*level*5+level*80);
+}
+
+function resize(){
+ const dpr=Math.min(devicePixelRatio||1,2);
+ canvas.width=Math.round(canvas.clientWidth*dpr);
+ canvas.height=Math.round(canvas.clientHeight*dpr);
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+new ResizeObserver(resize).observe(canvas);
+resize();
+
+function line(x1,y1,x2,y2,color,width=1){
+ ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);
+ ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+}
+function circle(x,y,r,color){
+ ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+}
+
+function updateUI(){
+ document.getElementById("coins").textContent=fmt(save.coins);
+ document.getElementById("meters").textContent=fmt(distance);
+ document.getElementById("trainName").textContent=trains[save.train].name;
+ document.getElementById("speedText").textContent=Math.floor(speed);
+ document.getElementById("heightText").textContent=height;
+ document.getElementById("gripInfo").textContent=
+  "Rutschen ab "+fmt(slipLimit())+" km/h · Level "+fmt(save.grip);
+
+ document.getElementById("shopCoins").textContent=fmt(save.coins);
+ document.getElementById("trainLevelInfo").textContent=fmt(save.trainUpgrade);
+ document.getElementById("maxSpeedInfo").textContent=fmt(maxSpeed())+" km/h";
+ document.getElementById("gripLevelInfo").textContent=fmt(save.grip);
+ document.getElementById("slipLimitInfo").textContent=fmt(slipLimit())+" km/h";
+
+ speedSlider.max=maxSpeed();
+ speed=Math.min(speed,maxSpeed());
+ speedSlider.value=speed;
+}
+
+// LANDSCHAFT
+function background(w,h){
+ const sky=ctx.createLinearGradient(0,0,0,h);
+ sky.addColorStop(0,"#101a32");
+ sky.addColorStop(.7,"#26394e");
+ sky.addColorStop(1,"#17242b");
+ ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+
+ for(let i=0;i<35;i++){
+  let x=(i*83-distance*.08)%(w+10);
+  if(x<0)x+=w+10;
+  circle(x,(i*47)%Math.max(1,h*.43),1,
+   i%3===0?"#fff0ae":"#d4e4ff");
+ }
+ circle(w*.87,h*.16,Math.max(9,h*.045),"#fff0bb");
+
+ for(let i=0;i<10;i++){
+  let x=(i*150-distance*.35)%(w+200);
+  if(x<0)x+=w+200;
+  x-=100;
+  ctx.fillStyle=i%2?"#344c62":"#40546a";
+  ctx.beginPath();
+  ctx.moveTo(x,h*.67);ctx.lineTo(x+80,h*.28);ctx.lineTo(x+170,h*.67);
+  ctx.fill();
+ }
+
+ for(let i=0;i<22;i++){
+  let x=(i*85-distance*2)%(w+110);
+  if(x<0)x+=w+110;
+  x-=50;
+  let ground=h*.79;
+
+  if(i%3===0){
+   ctx.fillStyle="#315b3b";
+   ctx.beginPath();
+   ctx.moveTo(x+22,ground-70);
+   ctx.lineTo(x-3,ground);
+   ctx.lineTo(x+48,ground);
+   ctx.fill();
+   ctx.fillStyle="#493c32";
+   ctx.fillRect(x+17,ground-12,9,20);
+  }else{
+   ctx.fillStyle=["#657e8c","#a58d79","#6b7783"][i%3];
+   ctx.fillRect(x,ground-55,48,55);
+   ctx.fillStyle="#795044";
+   ctx.beginPath();
+   ctx.moveTo(x-7,ground-55);
+   ctx.lineTo(x+23,ground-78);
+   ctx.lineTo(x+55,ground-55);
+   ctx.fill();
+   for(let j=0;j<2;j++){
+    ctx.fillStyle="#f5e2a2";
+    ctx.fillRect(x+8+j*24,ground-42,10,12);
+    ctx.fillRect(x+8+j*24,ground-20,10,12);
+   }
+  }
+ }
+}
+
+// OBERLEITUNGEN
+function wires(w,h){
+ const wireY=h*.20;
+ for(let i=0;i<9;i++){
+  let x=(i*145-distance*2)%(w+170);
+  if(x<0)x+=w+170;
+  x-=70;
+  line(x,wireY-22,x,h*.87,"#303e4d",3);
+  line(x-15,wireY-22,x+20,wireY-22,"#394a58",3);
+  line(x,wireY-22,x+15,wireY-2,"#394a58",2);
+ }
+ line(0,wireY,w,wireY,"#bbc5d0",2);
+ line(0,wireY+3,w,wireY+3,"#596978",1);
+}
+
+// GLEISE
+function tracks(w,h){
+ const y=h*.86;
+ ctx.fillStyle="#343b44";
+ ctx.fillRect(0,y,w,h-y);
+
+ for(let i=0;i<180;i++){
+  let x=(i*13-distance*2)%(w+15);
+  if(x<0)x+=w+15;
+  ctx.fillStyle=i%2?"#656267":"#484b51";
+  ctx.fillRect(x,y+5+(i%3)*8,5,3);
+ }
+ for(let i=0;i<Math.ceil(w/12)+3;i++){
+  let x=(i*12-distance*2)%(w+12);
+  if(x<0)x+=w+12;
+  ctx.fillStyle="#6c513d";
+  ctx.fillRect(x,y+7,7,23);
+ }
+ line(0,y+8,w,y+8,"#d4d9dc",4);
+ line(0,y+29,w,y+29,"#d4d9dc",4);
+}
+
+// STROMABNEHMER
+function pantograph(w,h,baseX,baseY){
+ const wireY=h*.20;
+ const topY=baseY-(20+height*.48);
+ const contact=Math.abs(topY-wireY)<7;
+
+ if(contact){
+  const g=ctx.createRadialGradient(baseX,topY,1,baseX,topY,38);
+  g.addColorStop(0,"#fff");
+  g.addColorStop(.3,"#ffe84a");
+  g.addColorStop(.7,"#18baff88");
+  g.addColorStop(1,"#008cff00");
+  ctx.fillStyle=g;
+  ctx.beginPath();ctx.arc(baseX,topY,38,0,Math.PI*2);ctx.fill();
+
+  for(let i=0;i<7;i++){
+   const a=Math.random()*Math.PI*2,len=10+Math.random()*25;
+   line(baseX,topY,baseX+Math.cos(a)*len,
+    topY+Math.sin(a)*len,i%2?"#fff16a":"#39caff",2+Math.random()*2);
+  }
+  if(Math.random()<.5)sparks.push({x:baseX,y:topY,life:1});
+ }
+
+ line(baseX-18,baseY,baseX+18,baseY,"#333d46",4);
+ line(baseX-15,baseY,baseX-3,topY,"#c0cbd2",4);
+ line(baseX+15,baseY,baseX+3,topY,"#c0cbd2",4);
+ line(baseX-3,topY,baseX+3,topY,"#edf5ff",4);
+}
+
+// PERSON
+function person(x,roofY,slide){
+ const px=x-slide*canvas.clientWidth*.35;
+ ctx.save();
+ ctx.translate(px,roofY);
+
+ if(personLying){
+  line(-16,-5,13,-5,"#273c54",5);
+  circle(19,-8,5,"#e8b58b");
+  line(-9,-5,-19,-1,"#202a39",4);
+  line(8,-5,17,-1,"#202a39",4);
+ }else{
+  ctx.translate(0,-19);
+  circle(0,-14,6,"#e8b58b");
+  line(0,-8,0,9,"#273c54",4);
+  line(0,-3,-10,2,"#e8b58b",3);
+  line(0,-3,10,1,"#e8b58b",3);
+  line(0,9,-7,19,"#202a39",4);
+  line(0,9,8,19,"#202a39",4);
+ }
+ ctx.restore();
+}
+
+// ZUGWAGEN
+function drawCar(x,y,carW,carH,index){
+ const grad=ctx.createLinearGradient(0,y,0,y+carH);
+ grad.addColorStop(0,"#fff");
+ grad.addColorStop(.65,"#e9edf0");
+ grad.addColorStop(1,"#a3b1bc");
+
+ ctx.fillStyle=grad;
+ ctx.beginPath();ctx.roundRect(x,y,carW,carH,10);ctx.fill();
+
+ ctx.fillStyle="#d31e36";
+ ctx.fillRect(x,y+carH*.59,carW,7);
+ ctx.fillStyle="#14569c";
+ ctx.fillRect(x,y+carH*.70,carW,7);
+
+ for(let i=0;i<6;i++){
+  let wx=x+carW*.055+i*(carW*.145),ww=carW*.105;
+  ctx.fillStyle="#102d45";
+  ctx.fillRect(wx,y+carH*.15,ww,carH*.38);
+  ctx.fillStyle="#507e96";
+  ctx.fillRect(wx+3,y+carH*.15+3,ww-6,carH*.38-6);
+ }
+
+ ctx.fillStyle="#304456";
+ ctx.font="bold 10px Arial";
+ ctx.fillText(index===0?"SAPSAN":"EXPRESS",x+12,y+carH*.56);
+
+ const wheelY=y+carH;
+ for(let i=0;i<3;i++){
+  let wheelX=x+carW*.17+i*carW*.33;
+  circle(wheelX,wheelY+8,15,"#171c22");
+  circle(wheelX,wheelY+8,11,"#89959e");
+  circle(wheelX,wheelY+8,3,"#e3eaf0");
+
+  ctx.save();
+  ctx.translate(wheelX,wheelY+8);
+  ctx.rotate(wheelAngle);
+  for(let j=0;j<4;j++){
+   ctx.rotate(Math.PI/2);
+   line(0,0,9,0,"#29323a",2);
+  }
+  ctx.restore();
+ }
+}
+
+// GANZER ZUG
+function drawTrain(w,h){
+ const x=w*.035,y=h*.52;
+ const carW=w*.455,carH=h*.28,gap=w*.018;
+
+ ctx.fillStyle="#0d1920";
+ ctx.fillRect(x+5,y+carH*.91,w*.94,10);
+
+ drawCar(x,y,carW,carH,0);
+ drawCar(x+carW+gap,y,carW,carH,1);
+
+ line(x+carW,y+carH*.23,x+carW+gap,y+carH*.23,"#202a31",5);
+ line(x+carW,y+carH*.29,x+carW+gap,y+carH*.29,"#77818a",2);
+
+ pantograph(w,h,x+carW*.72,y);
+ person(x+carW*.24,y,personSlide);
+}
+
+function drawSparks(dt){
+ for(let s of sparks){
+  s.life-=dt*2;
+  s.x+=(Math.random()-.5)*90*dt;
+  s.y+=(Math.random()-.5)*90*dt;
+  circle(s.x,s.y,2+s.life*2,"#ffe45a");
+ }
+ sparks=sparks.filter(s=>s.life>0);
+}
+
+function render(dt){
+ const w=canvas.clientWidth,h=canvas.clientHeight;
+ ctx.clearRect(0,0,w,h);
+ background(w,h);
+ wires(w,h);
+ tracks(w,h);
+ drawTrain(w,h);
+ drawSparks(dt);
+}
+
+// KONTAKTPRÜFUNG
+function checkContact(){
+ const w=canvas.clientWidth;
+ const trainLeft=w*.035;
+ const carW=w*.455;
+ const gap=w*.018;
+ const trainRight=trainLeft+carW*2+gap;
+ const px=trainLeft+carW*.24-personSlide*w*.35;
+ const half=personLying?20:8;
+ return px+half>=trainLeft&&px-half<=trainRight;
+}
+
+function endGame(){
+ if(gameEnded)return;
+ gameEnded=true;
+ paused=true;
+ speed=0;
+ speedSlider.value=0;
+
+ document.getElementById("finalMeters").textContent=fmt(distance);
+ document.getElementById("finalCoins").textContent=fmt(totalEarned);
+ document.getElementById("gameover").style.display="flex";
+ saveGame();
+ updateUI();
+}
+
+// SPIEL UPDATE
+function update(dt){
+ if(paused||gameEnded)return;
+
+ speed=Number(speedSlider.value);
+ height=Number(heightSlider.value);
+
+ if(speed>250)personLying=true;
+ else if(speed<=80)personLying=false;
+
+ const metersPerSecond=speed/3.6;
+ distance+=metersPerSecond*dt;
+
+ const currentMeter=Math.floor(distance);
+ const newCoins=currentMeter-savedMeter;
+
+ if(newCoins>0){
+  save.coins+=newCoins;
+  totalEarned+=newCoins;
+  savedMeter=currentMeter;
+  saveGame();
+ }
+
+ wheelAngle+=metersPerSecond*dt/2.6;
+
+ const threshold=slipLimit();
+ if(speed>threshold){
+  const excess=speed-threshold;
+  const range=Math.max(100,maxSpeed()-threshold);
+  const rate=.32*(excess/range);
+  personSlide=Math.min(1,personSlide+rate*dt);
+ }
+
+ if(!checkContact())endGame();
+
+ const status=document.getElementById("status");
+ if(speed>threshold){
+  status.textContent="⚠ Die Person rutscht nach links!";
+  status.style.color="#ffbd56";
+ }else{
+  status.textContent=speed===0?"Bereit zum Start":"Fahrt läuft";
+  status.style.color="#a9d8fa";
+ }
+ updateUI();
+}
+
+function loop(t){
+ const dt=Math.min((t-lastTime)/1000,.05)||0;
+ lastTime=t;
+ update(dt);
+ render(dt);
+ requestAnimationFrame(loop);
+}
+
+// NEU STARTEN
+function resetRun(){
+ speed=0;
+ distance=0;
+ savedMeter=0;
+ personSlide=0;
+ wheelAngle=0;
+ height=50;
+ sparks=[];
+ totalEarned=0;
+ paused=false;
+ gameEnded=false;
+ personLying=false;
+
+ speedSlider.value=0;
+ speedSlider.max=maxSpeed();
+ heightSlider.value=50;
+
+ document.getElementById("gameover").style.display="none";
+ document.getElementById("pause").textContent="⏸ Pause";
+ updateUI();
+}
+
+// ZUG-SHOP
+function buildShop(){
+ const trainItems=document.getElementById("trainItems");
+ trainItems.innerHTML="";
+
+ trains.forEach((train,i)=>{
+  const owned=save.owned.includes(i);
+  const selected=save.train===i;
+
+  const item=document.createElement("div");
+  item.className="item";
+  const row=document.createElement("div");
+  row.className="row";
+
+  const info=document.createElement("div");
+  info.innerHTML="<b>"+train.name+"</b><br><small>Basis: "+fmt(train.max)+" km/h</small>";
+
+  const button=document.createElement("button");
+  button.textContent=selected?"Ausgewählt":owned?"Auswählen":"🪙 "+fmt(train.price);
+  button.disabled=selected||(!owned&&save.coins<train.price);
+
+  button.onclick=()=>{
+   if(!owned){
+    if(save.coins<train.price)return;
+    save.coins-=train.price;
+    save.owned.push(i);
+   }
+   save.train=i;
+   speed=0;
+   speedSlider.value=0;
+   speedSlider.max=maxSpeed();
+   saveGame();
+   buildShop();
+   updateUI();
+  };
+
+  row.append(info,button);
+  item.append(row);
+  trainItems.append(item);
+ });
+
+ renderTrainUpgrades();
+ renderGripUpgrades();
+}
+
+// ZUG-UPGRADES: 1.000 STUFEN
+function renderTrainUpgrades(){
+ const container=document.getElementById("trainUpgradeItems");
+ container.innerHTML="";
+
+ const start=trainPage*PER_PAGE;
+ const end=Math.min(start+PER_PAGE,TRAIN_UPGRADES);
+
+ for(let level=start+1;level<=end;level++){
+  const bought=save.trainUpgrade>=level;
+  const price=trainUpgradePrice(level);
+
+  const item=document.createElement("div");
+  item.className="item";
+    const row=document.createElement("div");
+  row.className="row";
+
+  const info=document.createElement("div");
+  info.innerHTML=
+   "<b>Zug-Upgrade Stufe "+level+"</b><br>"+
+   "<small>+200 km/h · Preis: "+fmt(price)+" Coins</small>";
+
+  const button=document.createElement("button");
+  button.textContent=bought?"Gekauft":"🪙 "+fmt(price);
+  button.disabled=bought||
+   save.coins<price||
+   level!==save.trainUpgrade+1;
+
+  button.onclick=()=>{
+   if(level!==save.trainUpgrade+1||save.coins<price)return;
+
+   save.coins-=price;
+   save.trainUpgrade=level;
+
+   saveGame();
+   buildShop();
+   updateUI();
+  };
+
+  row.append(info,button);
+  item.append(row);
+  container.append(item);
+ }
+
+ document.getElementById("trainPageInfo").textContent=
+  "Seite "+(trainPage+1)+" / 20";
+
+ document.getElementById("trainPrev").disabled=trainPage===0;
+ document.getElementById("trainPrev2").disabled=trainPage===0;
+ document.getElementById("trainNext").disabled=trainPage>=19;
+ document.getElementById("trainNext2").disabled=trainPage>=19;
+}
+
+// GRIP-UPGRADES
+function renderGripUpgrades(){
+ const container=document.getElementById("gripUpgradeItems");
+ container.innerHTML="";
+
+ const start=gripPage*PER_PAGE;
+ const end=Math.min(start+PER_PAGE,GRIP_UPGRADES);
+
+ for(let level=start+1;level<=end;level++){
+  const bought=save.grip>=level+1;
+  const price=gripUpgradePrice(level);
+
+  const item=document.createElement("div");
+  item.className="item";
+
+  const row=document.createElement("div");
+  row.className="row";
+
+  const info=document.createElement("div");
+  info.innerHTML=
+   "<b>Grip-Upgrade Stufe "+level+"</b><br>"+
+   "<small>+200 km/h Rutschgrenze · "+fmt(price)+" Coins</small>";
+
+  const button=document.createElement("button");
+  button.textContent=bought?"Gekauft":"🪙 "+fmt(price);
+  button.disabled=bought||
+   save.coins<price||
+   level!==save.grip;
+
+  button.onclick=()=>{
+   if(level!==save.grip||save.coins<price)return;
+
+   save.coins-=price;
+   save.grip=level+1;
+
+   saveGame();
+   buildShop();
+   updateUI();
+  };
+
+  row.append(info,button);
+  item.append(row);
+  container.append(item);
+ }
+
+ document.getElementById("gripPageInfo").textContent=
+  "Seite "+(gripPage+1)+" / 20";
+
+ document.getElementById("gripPrev").disabled=gripPage===0;
+ document.getElementById("gripPrev2").disabled=gripPage===0;
+ document.getElementById("gripNext").disabled=gripPage>=19;
+ document.getElementById("gripNext2").disabled=gripPage>=19;
+}
+
+// SEITENNAVIGATION
+function changeTrainPage(direction){
+ trainPage=Math.max(0,Math.min(19,trainPage+direction));
+ renderTrainUpgrades();
+}
+
+function changeGripPage(direction){
+ gripPage=Math.max(0,Math.min(19,gripPage+direction));
+ renderGripUpgrades();
+}
+
+// SHOP ÖFFNEN UND SCHLIESSEN
+function openShop(){
+ paused=true;
+ document.getElementById("shop").style.display="block";
+ document.getElementById("codeBox").style.display="none";
+ buildShop();
+ updateUI();
+}
+
+function closeShop(){
+ document.getElementById("shop").style.display="none";
+ document.getElementById("codeBox").style.display="none";
+ paused=false;
+ document.getElementById("pause").textContent="⏸ Pause";
+}
+
+// PAUSE
+document.getElementById("pause").onclick=()=>{
+ if(gameEnded)return;
+
+ paused=!paused;
+ document.getElementById("pause").textContent=
+  paused?"▶ Weiter":"⏸ Pause";
+};
+
+// RESET
+document.getElementById("reset").onclick=resetRun;
+document.getElementById("restart").onclick=resetRun;
+
+// SHOP
+document.getElementById("shopButton").onclick=openShop;
+document.getElementById("closeShop").onclick=closeShop;
+
+// UPGRADE-SEITEN
+document.getElementById("trainPrev").onclick=()=>changeTrainPage(-1);
+document.getElementById("trainPrev2").onclick=()=>changeTrainPage(-1);
+document.getElementById("trainNext").onclick=()=>changeTrainPage(1);
+document.getElementById("trainNext2").onclick=()=>changeTrainPage(1);
+
+document.getElementById("gripPrev").onclick=()=>changeGripPage(-1);
+document.getElementById("gripPrev2").onclick=()=>changeGripPage(-1);
+document.getElementById("gripNext").onclick=()=>changeGripPage(1);
+document.getElementById("gripNext2").onclick=()=>changeGripPage(1);
+
+// GEHEIMCODE
+document.getElementById("openCode").onclick=()=>{
+ document.getElementById("codeBox").style.display="flex";
+ document.getElementById("codeInput").value="";
+ document.getElementById("codeMessage").textContent="";
+};
+
+document.getElementById("closeCode").onclick=()=>{
+ document.getElementById("codeBox").style.display="none";
+};
+
+function submitCode(){
+ const input=document.getElementById("codeInput");
+ const message=document.getElementById("codeMessage");
+ const code=input.value.trim().toUpperCase();
+
+ if(code==="JOHN"){
+  if(save.johnCodeUsed){
+   message.textContent="Dieser Code wurde bereits verwendet.";
+   return;
+  }
+
+  save.coins+=1000000000000;
+  save.johnCodeUsed=true;
+  saveGame();
+  updateUI();
+  buildShop();
+
+  message.textContent="🎉 Erfolgreich! 1.000.000.000.000 Coins erhalten!";
+ }else{
+  message.textContent="❌ Ungültiger Code!";
+ }
+}
+
+document.getElementById("submitCode").onclick=submitCode;
+
+document.getElementById("codeInput").addEventListener("keydown",e=>{
+ if(e.key==="Enter")submitCode();
+});
+
+// START
+buildShop();
+updateUI();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
